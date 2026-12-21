@@ -1,6 +1,6 @@
 # OEC-81c: Gallery preview — stage, caption chip and Finder-like details panel
 
-#status:draft
+#status:done
 
 Status flow: draft (write spec) -> open (review spec) -> todo (spec validated) -> ongoing (implementation started) -> done (merged)
 
@@ -48,7 +48,8 @@ of the shape of the picture on screen, centered. `ratio` is the decoded picture'
 metadata (`displayedAspectRatio`, EXIF orientation applied) before; metadata can be
 stale (see [OEC-82](82_imageDimensionsFromHeader.md)). The `<img>` / `<video>` fill it
 with `object-fit: contain`. The box is the photo, so there
-is no letterboxing and the caption chip (section 2) sits at the photo's top left.
+is no letterboxing inside the box. The caption chip (section 2) is anchored to the
+photo area, not the box.
 
 Changes for the panel:
 
@@ -68,11 +69,21 @@ Changes for the panel:
 ### 2. Caption chip
 
 - Remove the top caption scrim (description, tag pills, filename, date).
-- Glass chip at the top left corner **of the displayed photo** (not of the stage), as
-  the caption is today, showing **only the title**: the description, truncated; the
+- Glass chip at the top left corner **of the photo area**, inset 0.6 rem on the left,
+  top and right (`max-width: calc(100% - 1.2rem)`), whatever the photo's shape. Anchored
+  to the photo box, it stuck out on the right (into the separator) when the photo was
+  narrower than its area, and the letterbox gap plus the chip inset made a double left
+  margin. In narrow mode it also keeps clear of the 44 px Details button. It shows
+  **only the title**: the description, truncated; the
   date when there is no description. Dark glass `rgba(20,20,19,.62)` with
   `backdrop-filter: blur(20px) saturate(1.6)`, 0.5 px light border, 10 px radius, white
   text at 12 px minimum.
+- A title cut short (past 80 characters, or by the CSS ellipsis at the photo area's width,
+  measured after layout) makes the chip a `<button>` with `aria-expanded`. A click shows
+  the whole description, wrapped within the photo area (same insets, scrolling when
+  taller than the area). A second click, Escape on the chip (which doesn't reach the
+  full-screen exit), or moving to another item collapses it. A title that fits stays
+  plain text and lets clicks through.
 
 ### 3. Width mode
 
@@ -84,13 +95,20 @@ Changes for the panel:
 ### 4. Docked panel (width ≥ 600 px)
 
 - Row: `[photo area | separator | panel]`. The panel is always visible, the same height
-  as the stage, on host tokens (`--color-background-primary`, 0.5 px border, 12 px
-  radius). No `ⓘ`, no Details button, no close button in this mode.
-- Width: default 340 px, clamped to 240 … min(560, view width ÷ 2).
+  as the stage, on `--color-background-primary`. Flat like the photo area next to it:
+  no border, square corners (the mockup's rounded, bordered card left an odd gap at the
+  corners next to the square photo area). No `ⓘ`, no Details button, no close button
+  in this mode.
+- Width: default 230 px, clamped to 200 … min(560, view width ÷ 2). The default matches
+  the narrow in-chat view; 340 px took too much of it.
 - Separator: `role="separator"`, `aria-orientation="vertical"`, `aria-valuenow`,
   `aria-valuemin`, `aria-valuemax`, `aria-label` "Resize details"; focusable; Left /
   Right arrows change the width by 16 px; dragging with pointer capture
   (`setPointerCapture`), so the drag survives leaving the handle.
+- Separator look: a 6 px clear gutter (`DETAILS_SEPARATOR_WIDTH`, subtracted from the
+  photo area) with a 2 × 32 px rounded grip in `--color-border-secondary`, brighter on
+  hover, drag and focus. The hit area reaches 4 px over each neighbor (14 px in all), so
+  the thin handle stays easy to grab.
 - Only the photo area's width changes; the stage height does not.
 - Width remembered in `sessionStorage` under `woof.detailsWidth.<sessionId>`, where
   `sessionId` is the id received from `browse_gallery` (not the derived id 81b creates
@@ -122,18 +140,35 @@ Changes for the panel:
      as 4000 × 3000 with orientation 6 shows 3000 × 4000). Same rule as
      `displayedAspectRatio` in `lib/layout.js`; fix `formatDimensions` in
      `lib/format.js` with unit tests for orientations 1, 3, 5–8 and none.
+     Key/value rows share one grid, `fit-content(45%) minmax(0, 1fr)`, each row a
+     `subgrid`: the label column is as wide as the longest label (at most 45 % of the
+     panel), and values take the rest. A fixed label width left too little room for
+     values in a narrow panel. Same grid for the video's codec and audio rows.
   2. Camera: model + lens line, then ISO / aperture / shutter / focal cells in
-     `grid-template-columns: repeat(auto-fill, minmax(64px, 1fr))`, so they wrap. For a
-     video: codec, audio and the playability warning (as OEC-39b), no photo cells.
-  3. Location: map placeholder + coordinates (`formatGps`).
-- Scrolls inside itself when taller than the stage; scrollbar always visible:
-  `overflow-y: scroll; scrollbar-width: thin` plus `::-webkit-scrollbar` styles for
-  Chromium-based hosts.
+     `grid-template-columns: repeat(auto-fill, minmax(64px, 1fr))` with a 4 px gap, so
+     they wrap. For a video: codec, audio and the playability warning (as OEC-39b), no
+     photo cells.
+     - Each cell is a pill, as in the mockup: value (14 px, semibold, tabular figures)
+       over its label (12 px, muted, not uppercase), centered, `padding: 8px 4px`,
+       `border-radius: 8px`. Its fill is the tag pills' translucent
+       `--color-border-tertiary`, so it shows on the docked panel and on the dark
+       overlay.
+     - Aperture written with the `ƒ` glyph: `ƒ/1.8` (`formatAperture`).
+     - Focal length: only the 35 mm equivalent when known (`26 mm`), with the actual
+       length in a tooltip on the cell, "Actual focal length: 5.4 mm"
+       (`formatFocalActual`). With no equivalent, the actual length and no tooltip.
+     - Short pill labels: "Focal" (`field_focal_length`; fr "Focale", es "Focal",
+       de "Brennweite", ja "焦点距離", zh "焦距").
+  3. Location: coordinates (`formatGps`). The map placeholder was removed in [81f](81f_galleryVideoDetailsPills.md).
+- Scrolls inside itself when taller than the stage, with a scrollbar only then:
+  `overflow-y: auto; scrollbar-width: thin` plus `::-webkit-scrollbar` styles for
+  Chromium-based hosts. Same for the narrow-mode overlay.
 
 ### 7. Localization
 
 "Details", "Close details", "Resize details", "Information", "Camera", "Location",
-"Rated {n} out of 5" in `gallery/messages/*.json`; remove unused caption keys.
+"Rated {n} out of 5", "Actual focal length: {value}" (`field_focal_length_actual`) in
+`gallery/messages/*.json`; remove unused caption keys.
 
 ### 8. Tests
 
@@ -146,7 +181,16 @@ Changes for the panel:
   Escape does not reach the full-screen handler; focus moves as specified.
 - Section order; no description in the panel; the chip shows the description, or the
   date without one.
+- Chip: a cut-short title is a button that expands on click and collapses on a second
+  click, on Escape (not reaching the window) and on another item; a title that fits is
+  not a button.
 - The container keeps a non-empty size style (guard kept from OEC-53b).
+- Camera cells: aperture shown as `ƒ/1.8`; with a 35 mm equivalent, only the equivalent
+  is shown and the cell's `title` gives the actual length.
+
+`format.test.js`: `formatAperture` uses `ƒ/`; `formatFocal` returns the equivalent when
+known, else the actual length; `formatFocalActual` returns the actual length only when
+the equivalent is shown.
 
 ### 9. Documentation
 
@@ -165,7 +209,9 @@ dark; a portrait, a landscape, a panorama and a video.
   landscapes and rotated phone photos, with the panel docked or not.
 - Docked: drag and arrow-resize the panel; the photo narrows and widens, its height
   stays; the panel never goes past half the view; the width survives switching to Grid
-  and back, entering full screen, and reloading the view; a new search starts at 340.
+  and back, entering full screen, and reloading the view; a new search starts at 230.
 - Narrow the chat column below 600 px: the panel turns into the Details button and
   overlay; Escape closes the overlay first, then leaves full screen.
-- Long tag lists scroll inside the panel with a visible scrollbar.
+- Long tag lists scroll inside the panel with a scrollbar; a short panel shows none.
+- Camera cells are filled, centered pills, readable in light and dark and on the overlay;
+  hovering the focal length shows the actual length.

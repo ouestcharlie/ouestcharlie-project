@@ -1,6 +1,6 @@
 # OEC-81b: Gallery reverse sort order — toolbar button and API
 
-#status:draft
+#status:done
 
 Status flow: draft (write spec) -> open (review spec) -> todo (spec validated) -> ongoing (implementation started) -> done (merged)
 
@@ -85,9 +85,10 @@ The media URLs must then use the new id (`initSessionId`).
      the known id falls back to `reverseSession`;
   3. applies the session **without** resetting the view (`applySession` sets
      `view = 'grid'` today: add a parameter);
-  4. Grid: first page of the new order. Preview: the same item, at position
-     `total − 1 − oldPosition`; fetch its server page if it is not page 0. With ties in
-     the sort key the item there may differ; keep that position anyway.
+  4. Shows the first page of the new order.
+- The button shows in **Grid only**. The order belongs to the list; Preview shows one
+  item, where reversing makes no sense. (First version: also in Preview, keeping the
+  same item at the mirrored position `total − 1 − oldPosition`; removed.)
 - On error: the order stays as it was and the footer shows the error (81a).
 - The order lasts for the gallery card; nothing is sent back to the chat.
 
@@ -105,7 +106,7 @@ The labels above, plus the accessible name pattern, in `gallery/messages/*.json`
   the new session's page are served under the new id; the original id still serves its
   own media.
 - `App.test.js`: button hidden when not reversible; labels per field kind; second press
-  reuses the original id; Preview keeps the mirrored position; view not reset.
+  reuses the original id; hidden in Preview, shown again in Grid.
 
 ### 7. Documentation
 
@@ -118,7 +119,7 @@ creates a session.
 
 - Single search, Grid: press → oldest first from page 1; press again → newest first,
   no new session created (check the server log).
-- Single search, Preview on item 3 of 260: press → the same photo, now 258 of 260.
+- Preview: no reverse button; back in Grid, it is there again.
 - A result larger than one Wally server page: reverse, then page to the end; thumbnails
   load on every page.
 - Two searches merged: no button.

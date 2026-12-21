@@ -4,7 +4,7 @@
 
 Status flow: draft (write spec) -> open (review spec) -> todo (spec validated) -> ongoing (implementation started) -> done (merged)
 
-Parent: [OEC-81](81_galleryLookAndFeel.md). First of five steps; the others build on it.
+Parent: [OEC-81](81_galleryLookAndFeel.md). First step; the others build on it.
 Not in this step: reverse sort ([81b](81b_galleryReverseSort.md)), details panel and
 caption chip ([81c](81c_galleryDetailsPanel.md)), day headings
 ([81d](81d_galleryDayGrouping.md)), thumbnail strip ([81e](81e_galleryThumbnailStrip.md)).

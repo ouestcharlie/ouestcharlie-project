@@ -230,7 +230,7 @@ mode); board B shows the small-screen variant with the details overlay.
        (partition) and dimensions; duration for a video.
     2. Camera: model + lens line, then 4 cells (ISO, aperture, shutter, focal) that
        wrap onto a second row when the width is short (each cell at least 64 px).
-    3. Location: small map placeholder + coordinates.
+    3. Location: coordinates only. A map is future work: an empty placeholder box is not shown.
   - Scrolls inside itself when taller than the stage, with an **always-visible vertical
     scrollbar** (thin thumb, no track).
   - Guidelines: the docked panel is the "collapsible sidebar" pattern the guidelines
@@ -294,6 +294,8 @@ Split to keep each change small and testable on its own, in this order:
 | c | [OEC-81c](81c_galleryDetailsPanel.md) | Preview stage with a definite height, caption chip, docked resizable details panel and narrow overlay | a |
 | d | [OEC-81d](81d_galleryDayGrouping.md) | Day headings when sorted by date taken | a, b |
 | e | [OEC-81e](81e_galleryThumbnailStrip.md) | Thumbnail strip around the pager, across server pages (media scope window, client page cache, prefetch) | a (best after c) |
+| f | [OEC-81f](81f_galleryVideoDetailsPills.md) | Video codec and audio as pills in the details panel; docked panel collapsible from the splitter | c |
+| g | [OEC-81g](81g_websiteUpdates.md) | Website (ouestcharlie.github.io): wording, screenshots and videos updated for the new gallery | e, decision on f |
 
 ### Implementation guard rails
 
